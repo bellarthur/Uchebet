@@ -1,0 +1,219 @@
+<!-- =============================================
+  File: index.html
+  Project: Uche Bets — Demo Sportsbook (Front‑End Only)
+  Notes:
+    - Educational demo. Uses FAKE credits. No real money.
+    - State persists via localStorage.
+    - Separate files: index.html, styles.css, app.js
+============================================== -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uche Bets — Demo Sportsbook</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo">🎯</span>
+      <h1>Uche Bets</h1>
+    </div>
+    <nav class="top-actions">
+      <button id="walletBtn" class="btn">💳 Wallet</button>
+      <button id="betsBtn" class="btn">🧾 My Bets</button>
+      <button id="adminBtn" class="btn btn-ghost">🛠️ Admin</button>
+      <button id="helpBtn" class="btn btn-ghost">❓ Help</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <aside class="sports-filter card">
+      <h2>Sports</h2>
+      <ul id="sportsList" class="sports-list"></ul>
+      <div class="divider"></div>
+      <label class="switch">
+        <input type="checkbox" id="parlayToggle" />
+        <span>Parlay Mode</span>
+      </label>
+    </aside>
+
+    <section class="events card">
+      <div class="events-header">
+        <h2 id="eventsTitle">Events</h2>
+        <div class="search">
+          <input id="searchInput" type="search" placeholder="Search teams…" />
+        </div>
+      </div>
+      <div id="eventsContainer" class="events-container"></div>
+    </section>
+
+    <aside class="betslip card">
+      <div class="betslip-header">
+        <h2>Betslip</h2>
+        <button id="clearSlipBtn" class="btn btn-ghost small">Clear</button>
+      </div>
+      <div id="betslipItems" class="betslip-items empty">No selections yet.</div>
+
+      <div class="stake-panel">
+        <label>Stake</label>
+        <div class="stake-input">
+          <input id="stakeInput" type="number" min="1" step="1" value="10" />
+          <div class="stake-presets">
+            <button data-val="5" class="chip">+5</button>
+            <button data-val="10" class="chip">+10</button>
+            <button data-val="25" class="chip">+25</button>
+            <button data-val="50" class="chip">+50</button>
+          </div>
+        </div>
+        <div class="payouts">
+          <div><span>Mode:</span> <strong id="betModeLabel">Single</strong></div>
+          <div><span>Odds:</span> <strong id="combinedOdds">—</strong></div>
+          <div><span>Potential Win:</span> <strong id="potentialWin">—</strong></div>
+        </div>
+        <button id="placeBetBtn" class="btn primary full">Place Bet</button>
+        <p class="tiny muted">Min stake $1 • Max stake $500 • Demo credits only</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="rg">18+ Play Responsibly • This is a DEMO with fake credits. No real-money wagering. Terms & Help in menu.</div>
+  </footer>
+
+  <!-- Wallet Modal -->
+  <dialog id="walletModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <header class="modal-header">
+        <h3>Wallet</h3>
+        <button class="close">✖</button>
+      </header>
+      <div class="modal-body">
+        <div class="balance">Balance: <strong id="balanceValue">$0</strong></div>
+        <div class="wallet-actions">
+          <button id="faucetBtn" class="btn">Add $100 Demo</button>
+          <button id="resetWalletBtn" class="btn btn-ghost">Reset Balance</button>
+        </div>
+        <h4>Transactions</h4>
+        <ul id="txList" class="tx-list"></ul>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn primary">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- My Bets Modal -->
+  <dialog id="betsModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <header class="modal-header">
+        <h3>My Bets</h3>
+        <button class="close">✖</button>
+      </header>
+      <div class="modal-body">
+        <ul id="betsList" class="bets-list"></ul>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn primary">Close</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Admin Modal (no auth, demo only) -->
+  <dialog id="adminModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <header class="modal-header">
+        <h3>Admin Panel (Demo)</h3>
+        <button class="close">✖</button>
+      </header>
+      <div class="modal-body grid2">
+        <section>
+          <h4>Create Event</h4>
+          <label>Sport
+            <select id="adminSport"></select>
+          </label>
+          <label>Starts (local)
+            <input id="adminStart" type="datetime-local" />
+          </label>
+          <label>Team A
+            <input id="adminTeamA" placeholder="Home / Player A" />
+          </label>
+          <label>Team B
+            <input id="adminTeamB" placeholder="Away / Player B" />
+          </label>
+          <label>Odds A (decimal)
+            <input id="adminOddsA" type="number" step="0.01" value="1.80" />
+          </label>
+          <label>Odds B (decimal)
+            <input id="adminOddsB" type="number" step="0.01" value="2.00" />
+          </label>
+          <button id="createEventBtn" class="btn">Add Event</button>
+        </section>
+        <section>
+          <h4>Manage Events</h4>
+          <div id="adminEvents" class="admin-events"></div>
+          <div class="admin-actions">
+            <button id="settleRandomBtn" class="btn btn-ghost">🎲 Settle Random (open bets)</button>
+            <button id="wipeDataBtn" class="btn btn-ghost">🧹 Wipe All Demo Data</button>
+          </div>
+        </section>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn primary">Close</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Help / Terms Modal -->
+  <dialog id="helpModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <header class="modal-header">
+        <h3>Help & Terms</h3>
+        <button class="close">✖</button>
+      </header>
+      <div class="modal-body">
+        <p><strong>Educational demo only.</strong> No real money, payments, or cashouts. Odds are fictional. Do not use this in jurisdictions where gambling is illegal. Ensure age verification and licensing if you ever build a real platform.</p>
+        <p>How to use: pick a sport, click odds to add to betslip, enter stake, and place the bet. View your bets under <em>My Bets</em>. Use <em>Admin</em> to add events or settle outcomes.</p>
+        <p><strong>Responsible play:</strong> Set time and spend limits. If you struggle with gambling, seek local support services.</p>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn primary">Okay</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Age Gate -->
+  <dialog id="ageModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <header class="modal-header">
+        <h3>Are you 18 or older?</h3>
+      </header>
+      <div class="modal-body">
+        <p>This demo site is intended for adults. No real-money wagering.</p>
+      </div>
+      <footer class="modal-footer">
+        <button id="ageYes" class="btn primary" value="yes">Yes</button>
+        <button class="btn" value="no">No</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
+<!-- =============================================
+  File: styles.css
+============================================== -->
+<!-- <style>
+
+</style> -->
+
+<!-- =============================================
+  File: app.js
+============================================== -->
+<!-- <script>
+
+</script> -->
